@@ -1,0 +1,92 @@
+plugins {
+
+	id 'org.springframework.boot' version '2.7.14'
+
+	id 'io.spring.dependency-management' version '1.0.15.RELEASE'
+
+	id 'java'
+
+}
+
+
+
+group = 'cloneCoding'
+
+version = '1.0.0-SNAPSHOT'
+
+sourceCompatibility = '17'
+
+
+
+ext["hibernate.version"] = "5.6.5.Final"
+
+
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
+
+
+repositories {
+	mavenCentral()
+}
+
+ext{
+	queryDslVersion = "5.0.0"
+}
+
+dependencies {
+    // 롬복 버전을 1.18.26 이상으로 올려보세요.
+    compileOnly 'org.projectlombok:lombok:1.18.26'
+    annotationProcessor 'org.projectlombok:lombok:1.18.26'
+    testCompileOnly 'org.projectlombok:lombok:1.18.26'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.26'
+
+    // 2. Querydsl 설정 (Spring Boot 2.x 기준)
+    implementation "com.querydsl:querydsl-jpa:5.0.0"
+    annotationProcessor "com.querydsl:querydsl-apt:5.0.0:jpa"
+
+    annotationProcessor "jakarta.annotation:jakarta.annotation-api"
+    annotationProcessor "jakarta.persistence:jakarta.persistence-api"
+
+    // Spring Boot Starters
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+
+	// MySQL
+	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	// Swagger
+	implementation "io.springfox:springfox-boot-starter:3.0.0"
+
+	// AWS S3
+	implementation 'org.springframework.cloud:spring-cloud-starter-aws:2.2.6.RELEASE'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+// Querydsl 상세 설정
+def querydslDir = "$buildDir/generated/querydsl"
+
+// 2. 자바 컴파일 시 사용할 어노테이션 프로세서 경로 설정 (최신 방식)
+tasks.withType(JavaCompile) {
+    options.getGeneratedSourceOutputDirectory().set(file(querydslDir))
+}
+
+// 3. 생성된 Q클래스 경로를 소스셋에 추가하여 인텔리제이가 인식하게 함
+sourceSets {
+    main.java.srcDirs += [ querydslDir ]
+}
+
+// 4. clean 태스크 실행 시 생성된 Q클래스 폴더도 함께 삭제
+clean.doLast {
+    file(querydslDir).deleteDir()
+}
